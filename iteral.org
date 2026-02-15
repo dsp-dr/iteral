@@ -1,24 +1,24 @@
 #+title: iteral — Fixed-Point Iteration
 #+author: dsp-dr
-#+property: header-args:scheme :mkdirp t :noweb yes
+#+property: header-args:scheme :mkdirp t :noweb yes :comments link
 
 * Core Module
 :PROPERTIES:
-:header-args:scheme: :tangle src/iteral/core.scm :mkdirp t
+:header-args:scheme: :tangle src/iteral/core.scm :mkdirp t :comments link
 :END:
 
 The foundation: a generic fixed-point iterator parameterized by
 the function, a tolerance, and a maximum iteration count.
 
-** Module Declaration
+** Core Exports
 
 #+begin_src scheme
-(define-module (iteral core)
-  #:use-module (srfi srfi-1)
-  #:export (iterate-to-fixpoint
-            iteral
-            contraction-factor
-            convergence-trace))
+  (define-module (iteral core)
+    #:use-module (srfi srfi-1)
+    #:export (iterate-to-fixpoint
+	      iteral
+	      contraction-factor
+	      convergence-trace))
 #+end_src
 
 ** Fixed-Point Iteration
@@ -27,19 +27,19 @@ The core loop. We iterate =f= starting from =x₀= until successive
 values are within =ε=, or we exhaust =max-iter= steps.
 
 #+begin_src scheme
-(define* (iterate-to-fixpoint f x0
-                              #:key
-                              (epsilon 1e-15)
-                              (max-iter 1000))
-  "Iterate f from x0 until convergence within epsilon.
-Returns (values fixed-point iterations)."
-  (let loop ((x x0)
-             (n 0))
-    (let ((x-next (f x)))
-      (if (or (< (abs (- x-next x)) epsilon)
-              (>= n max-iter))
-          (values x-next n)
-          (loop x-next (+ n 1))))))
+  (define* (iterate-to-fixpoint f x0
+				#:key
+				(epsilon 1e-15)
+				(max-iter 1000))
+    "Iterate f from x0 until convergence within epsilon.
+  Returns (values fixed-point iterations)."
+    (let loop ((x x0)
+	       (n 0))
+      (let ((x-next (f x)))
+	(if (or (< (abs (- x-next x)) epsilon)
+		(>= n max-iter))
+	    (values x-next n)
+	    (loop x-next (+ n 1))))))
 #+end_src
 
 ** Iteral (Salov's notation)
@@ -49,11 +49,11 @@ the fixed point reached from =x=. For a universal attractor, this is
 constant for all =x= in the basin of attraction.
 
 #+begin_src scheme
-(define* (iteral f #:optional (x0 0.0) #:key (epsilon 1e-15))
-  "Compute the iteral of f: the fixed point reached from x0."
-  (call-with-values
-    (lambda () (iterate-to-fixpoint f x0 #:epsilon epsilon))
-    (lambda (fp _) fp)))
+  (define* (iteral f #:optional (x0 0.0) #:key (epsilon 1e-15))
+    "Compute the iteral of f: the fixed point reached from x0."
+    (call-with-values
+      (lambda () (iterate-to-fixpoint f x0 #:epsilon epsilon))
+      (lambda (fp _) fp)))
 #+end_src
 
 ** Contraction Analysis
@@ -63,20 +63,20 @@ distances to the fixed point. For a true contraction, this converges
 to =|f'(x*)|=.
 
 #+begin_src scheme
-(define* (contraction-factor f x0 #:key (steps 50))
-  "Estimate the contraction factor of f near its fixed point.
-Returns the ratio |x_{n+1} - x*| / |x_n - x*| for the last step."
-  (let* ((x* (iteral f x0))
-         (trace (convergence-trace f x0 #:steps steps))
-         (errors (map (lambda (x) (abs (- x x*))) trace))
-         (n (length errors)))
-    (if (< n 2)
-        0.0
-        (let ((e-prev (list-ref errors (- n 2)))
-              (e-last (list-ref errors (- n 1))))
-          (if (zero? e-prev)
-              0.0
-              (/ e-last e-prev))))))
+  (define* (contraction-factor f x0 #:key (steps 50))
+    "Estimate the contraction factor of f near its fixed point.
+  Returns the ratio |x_{n+1} - x*| / |x_n - x*| for the last step."
+    (let* ((x* (iteral f x0))
+	   (trace (convergence-trace f x0 #:steps steps))
+	   (errors (map (lambda (x) (abs (- x x*))) trace))
+	   (n (length errors)))
+      (if (< n 2)
+	  0.0
+	  (let ((e-prev (list-ref errors (- n 2)))
+		(e-last (list-ref errors (- n 1))))
+	    (if (zero? e-prev)
+		0.0
+		(/ e-last e-prev))))))
 #+end_src
 
 ** Convergence Trace
@@ -84,21 +84,21 @@ Returns the ratio |x_{n+1} - x*| / |x_n - x*| for the last step."
 Capture the full iteration sequence for analysis and plotting.
 
 #+begin_src scheme
-(define* (convergence-trace f x0 #:key (steps 100))
-  "Return the first N iterates of f starting from x0."
-  (let loop ((x x0)
-             (n 0)
-             (acc (list x0)))
-    (if (>= n steps)
-        (reverse acc)
-        (let ((x-next (f x)))
-          (loop x-next (+ n 1) (cons x-next acc))))))
+  (define* (convergence-trace f x0 #:key (steps 100))
+    "Return the first N iterates of f starting from x0."
+    (let loop ((x x0)
+	       (n 0)
+	       (acc (list x0)))
+      (if (>= n steps)
+	  (reverse acc)
+	  (let ((x-next (f x)))
+	    (loop x-next (+ n 1) (cons x-next acc))))))
 #+end_src
 
 
 * Dottie Number
 :PROPERTIES:
-:header-args:scheme: :tangle src/iteral/dottie.scm :mkdirp t
+:header-args:scheme: :tangle src/iteral/dottie.scm :mkdirp t :comments link
 :END:
 
 The Dottie number: =cos(x) = x=, the unique real fixed point of cosine.
@@ -109,21 +109,21 @@ The Dottie number: =cos(x) = x=, the unique real fixed point of cosine.
 - No known closed form in terms of π or e
 - Expressible as a series in powers of π (Kaplan, 2007)
 
-** Module Declaration
+** Dottie Exports
 
 #+begin_src scheme
-(define-module (iteral dottie)
-  #:use-module (iteral core)
-  #:export (dottie
-            dottie-properties
-            main))
+  (define-module (iteral dottie)
+    #:use-module (iteral core)
+    #:export (dottie
+	      dottie-properties
+	      main))
 #+end_src
 
 ** Computation
 
 #+begin_src scheme
-(define dottie
-  (iteral cos))
+  (define dottie
+    (iteral cos))
 #+end_src
 
 ** Properties
@@ -134,36 +134,36 @@ Verify the key identities:
 - =e^{iD} = D + i√(1 - D²)= (Euler connection)
 
 #+begin_src scheme
-(define (dottie-properties)
-  "Display key properties of the Dottie number."
-  (let* ((d dottie)
-         (sin-d (sin d))
-         (expected-sin-d (sqrt (- 1 (* d d)))))
-    `((value . ,d)
-      (cos-d . ,(cos d))
-      (residual . ,(- (cos d) d))
-      (sin-d . ,sin-d)
-      (sin-d-from-pythag . ,expected-sin-d)
-      (sin-d-agreement . ,(< (abs (- sin-d expected-sin-d)) 1e-15))
-      (d/pi . ,(/ d (* 4 (atan 1))))
-      (degrees . ,(* d (/ 180 (* 4 (atan 1))))))))
+  (define (dottie-properties)
+    "Display key properties of the Dottie number."
+    (let* ((d dottie)
+	   (sin-d (sin d))
+	   (expected-sin-d (sqrt (- 1 (* d d)))))
+      `((value . ,d)
+	(cos-d . ,(cos d))
+	(residual . ,(- (cos d) d))
+	(sin-d . ,sin-d)
+	(sin-d-from-pythag . ,expected-sin-d)
+	(sin-d-agreement . ,(< (abs (- sin-d expected-sin-d)) 1e-15))
+	(d/pi . ,(/ d (* 4 (atan 1))))
+	(degrees . ,(* d (/ 180 (* 4 (atan 1))))))))
 #+end_src
 
-** Entry Point
+** Dottie Entry Point
 
 #+begin_src scheme
-(define (main args)
-  (let ((props (dottie-properties)))
-    (for-each
-     (lambda (pair)
-       (format #t "~20a ~a~%" (car pair) (cdr pair)))
-     props)))
+  (define (main args)
+    (let ((props (dottie-properties)))
+      (for-each
+       (lambda (pair)
+	 (format #t "~20a ~a~%" (car pair) (cdr pair)))
+       props)))
 #+end_src
 
 
 * Cobweb Plot Data
 :PROPERTIES:
-:header-args:scheme: :tangle src/iteral/cobweb.scm :mkdirp t
+:header-args:scheme: :tangle src/iteral/cobweb.scm :mkdirp t :comments link
 :END:
 
 Generate coordinate pairs for a cobweb diagram — the visual proof
@@ -173,48 +173,48 @@ of convergence. The path zigzags between =y = f(x)= and =y = x=:
 (x₀, 0) → (x₀, f(x₀)) → (f(x₀), f(x₀)) → (f(x₀), f(f(x₀))) → ...
 #+end_example
 
-** Module Declaration
+** Cobweb Exports
 
 #+begin_src scheme
-(define-module (iteral cobweb)
-  #:use-module (iteral core)
-  #:export (cobweb-points))
+  (define-module (iteral cobweb)
+    #:use-module (iteral core)
+    #:export (cobweb-points))
 #+end_src
 
 ** Cobweb Generation
 
 #+begin_src scheme
-(define* (cobweb-points f x0 #:key (steps 30))
-  "Generate cobweb plot coordinate pairs for f starting at x0.
-Returns a list of (x . y) pairs tracing the cobweb path."
-  (let loop ((x x0)
-             (n 0)
-             (acc (list (cons x0 0))))
-    (if (>= n steps)
-        (reverse acc)
-        (let ((fx (f x)))
-          (loop fx
-                (+ n 1)
-                (cons (cons fx fx)          ;; horizontal to y=x
-                      (cons (cons x fx)     ;; vertical to y=f(x)
-                            acc)))))))
+  (define* (cobweb-points f x0 #:key (steps 30))
+    "Generate cobweb plot coordinate pairs for f starting at x0.
+  Returns a list of (x . y) pairs tracing the cobweb path."
+    (let loop ((x x0)
+	       (n 0)
+	       (acc (list (cons x0 0))))
+      (if (>= n steps)
+	  (reverse acc)
+	  (let ((fx (f x)))
+	    (loop fx
+		  (+ n 1)
+		  (cons (cons fx fx)          ;; horizontal to y=x
+			(cons (cons x fx)     ;; vertical to y=f(x)
+			      acc)))))))
 #+end_src
 
 
 * Convergence Rate Analysis
 :PROPERTIES:
-:header-args:scheme: :tangle src/iteral/convergence.scm :mkdirp t
+:header-args:scheme: :tangle src/iteral/convergence.scm :mkdirp t :comments link
 :END:
 
 Classify and measure convergence behavior.
 
-** Module Declaration
+** Convergence Exports
 
 #+begin_src scheme
-(define-module (iteral convergence)
-  #:use-module (iteral core)
-  #:export (convergence-order
-            compare-functions))
+  (define-module (iteral convergence)
+    #:use-module (iteral core)
+    #:export (convergence-order
+	      compare-functions))
 #+end_src
 
 ** Order of Convergence
@@ -223,24 +223,24 @@ For the cosine iteration, convergence is *linear* with rate =|sin(D)| ≈ 0.6736
 For Newton's method on =cos(x) - x = 0=, convergence is *quadratic*.
 
 #+begin_src scheme
-(define* (convergence-order f x0 #:key (steps 100))
-  "Estimate the order of convergence by examining error ratios.
-Returns approximate order p where |e_{n+1}| ~ |e_n|^p."
-  (let* ((x* (iteral f x0))
-         (trace (convergence-trace f x0 #:steps steps))
-         (errors (map (lambda (x) (abs (- x x*))) trace))
-         ;; Filter out zero errors to avoid log(0)
-         (nonzero (filter (lambda (e) (> e 1e-16)) errors)))
-    (if (< (length nonzero) 3)
-        'converged-too-fast
-        (let* ((log-errors (map log nonzero))
-               (n (length log-errors))
-               (e1 (list-ref log-errors (- n 3)))
-               (e2 (list-ref log-errors (- n 2)))
-               (e3 (list-ref log-errors (- n 1))))
-          (if (zero? (- e2 e1))
-              +inf.0
-              (/ (- e3 e2) (- e2 e1)))))))
+  (define* (convergence-order f x0 #:key (steps 100))
+    "Estimate the order of convergence by examining error ratios.
+  Returns approximate order p where |e_{n+1}| ~ |e_n|^p."
+    (let* ((x* (iteral f x0))
+	   (trace (convergence-trace f x0 #:steps steps))
+	   (errors (map (lambda (x) (abs (- x x*))) trace))
+	   ;; Filter out zero errors to avoid log(0)
+	   (nonzero (filter (lambda (e) (> e 1e-16)) errors)))
+      (if (< (length nonzero) 3)
+	  'converged-too-fast
+	  (let* ((log-errors (map log nonzero))
+		 (n (length log-errors))
+		 (e1 (list-ref log-errors (- n 3)))
+		 (e2 (list-ref log-errors (- n 2)))
+		 (e3 (list-ref log-errors (- n 1))))
+	    (if (zero? (- e2 e1))
+		+inf.0
+		(/ (- e3 e2) (- e2 e1)))))))
 #+end_src
 
 ** Function Comparison
@@ -248,26 +248,26 @@ Returns approximate order p where |e_{n+1}| ~ |e_n|^p."
 Compare convergence behavior across different contraction mappings.
 
 #+begin_src scheme
-(define (compare-functions funcs x0)
-  "Compare fixed-point iteration across multiple functions.
-FUNCS is an alist of (name . function) pairs."
-  (map (lambda (pair)
-         (let ((name (car pair))
-               (f (cdr pair)))
-           (call-with-values
-             (lambda () (iterate-to-fixpoint f x0))
-             (lambda (fp iters)
-               `((name . ,name)
-                 (fixed-point . ,fp)
-                 (iterations . ,iters)
-                 (contraction . ,(contraction-factor f x0)))))))
-       funcs))
+  (define (compare-functions funcs x0)
+    "Compare fixed-point iteration across multiple functions.
+  FUNCS is an alist of (name . function) pairs."
+    (map (lambda (pair)
+	   (let ((name (car pair))
+		 (f (cdr pair)))
+	     (call-with-values
+	       (lambda () (iterate-to-fixpoint f x0))
+	       (lambda (fp iters)
+		 `((name . ,name)
+		   (fixed-point . ,fp)
+		   (iterations . ,iters)
+		   (contraction . ,(contraction-factor f x0)))))))
+	 funcs))
 #+end_src
 
 
 * Newton's Method
 :PROPERTIES:
-:header-args:scheme: :tangle src/iteral/newton.scm :mkdirp t
+:header-args:scheme: :tangle src/iteral/newton.scm :mkdirp t :comments link
 :END:
 
 Newton's method converts the root-finding problem =cos(x) - x = 0=
@@ -277,15 +277,15 @@ into a fixed-point iteration with /quadratic/ convergence:
 
 Where naive iteration needs ~80 steps, Newton needs ~5.
 
-** Module Declaration
+** Newton Exports
 
 #+begin_src scheme
-(define-module (iteral newton)
-  #:use-module (iteral core)
-  #:export (newton-cos-iteration
-            newton-dottie
-            dottie-comparison
-            main))
+  (define-module (iteral newton)
+    #:use-module (iteral core)
+    #:export (newton-cos-iteration
+	      newton-dottie
+	      dottie-comparison
+	      main))
 #+end_src
 
 ** Newton Step
@@ -295,76 +295,76 @@ which is always negative (denominator never zero). The Newton step
 simplifies to:
 
 #+begin_src scheme
-(define (newton-cos-iteration x)
-  "One Newton step for cos(x) = x."
-  (+ x (/ (- (cos x) x)
-           (+ (sin x) 1))))
+  (define (newton-cos-iteration x)
+    "One Newton step for cos(x) = x."
+    (+ x (/ (- (cos x) x)
+	     (+ (sin x) 1))))
 #+end_src
 
 ** Newton Dottie
 
 #+begin_src scheme
-(define newton-dottie
-  (iteral newton-cos-iteration))
+  (define newton-dottie
+    (iteral newton-cos-iteration))
 #+end_src
 
 ** Head-to-Head Comparison
 
 #+begin_src scheme
-(define* (dottie-comparison #:key (x0 0.0))
-  "Compare naive cos iteration vs Newton for the Dottie number."
-  (let ((naive (call-with-values
-                 (lambda () (iterate-to-fixpoint cos x0))
-                 list))
-        (newton (call-with-values
-                  (lambda () (iterate-to-fixpoint newton-cos-iteration x0))
-                  list)))
-    `((naive  (fixed-point . ,(car naive))  (iterations . ,(cadr naive)))
-      (newton (fixed-point . ,(car newton)) (iterations . ,(cadr newton))))))
+  (define* (dottie-comparison #:key (x0 0.0))
+    "Compare naive cos iteration vs Newton for the Dottie number."
+    (let ((naive (call-with-values
+		   (lambda () (iterate-to-fixpoint cos x0))
+		   list))
+	  (newton (call-with-values
+		    (lambda () (iterate-to-fixpoint newton-cos-iteration x0))
+		    list)))
+      `((naive  (fixed-point . ,(car naive))  (iterations . ,(cadr naive)))
+	(newton (fixed-point . ,(car newton)) (iterations . ,(cadr newton))))))
 #+end_src
 
-** Entry Point
+** Newton Entry Point
 
 #+begin_src scheme
-(define (main args)
-  (let* ((result (dottie-comparison))
-         (naive-entry (assoc 'naive result))
-         (newton-entry (assoc 'newton result))
-         (n1 (assoc-ref (cdr naive-entry) 'iterations))
-         (n2 (assoc-ref (cdr newton-entry) 'iterations)))
-    (format #t "~%=== Dottie Number: cos(x) = x ===~%~%")
-    (format #t "  Naive (cos):  ~a iterations (linear, rate ~,3f)~%"
-            n1 (contraction-factor cos 0.0))
-    (format #t "  Newton:       ~a iterations (quadratic)~%" n2)
-    (format #t "  Speedup:      ~ax~%" (round (/ n1 n2)))
-    (format #t "  Fixed point:  ~a~%" (assoc-ref (cdr naive-entry) 'fixed-point))
-    (format #t "  Residual:     ~a~%~%" (- (cos newton-dottie) newton-dottie))))
+  (define (main args)
+    (let* ((result (dottie-comparison))
+	   (naive-entry (assoc 'naive result))
+	   (newton-entry (assoc 'newton result))
+	   (n1 (assoc-ref (cdr naive-entry) 'iterations))
+	   (n2 (assoc-ref (cdr newton-entry) 'iterations)))
+      (format #t "~%=== Dottie Number: cos(x) = x ===~%~%")
+      (format #t "  Naive (cos):  ~a iterations (linear, rate ~,3f)~%"
+	      n1 (contraction-factor cos 0.0))
+      (format #t "  Newton:       ~a iterations (quadratic)~%" n2)
+      (format #t "  Speedup:      ~ax~%" (round (/ n1 n2)))
+      (format #t "  Fixed point:  ~a~%" (assoc-ref (cdr naive-entry) 'fixed-point))
+      (format #t "  Residual:     ~a~%~%" (- (cos newton-dottie) newton-dottie))))
 #+end_src
 
 
 * Gallery of Fixed Points
 :PROPERTIES:
-:header-args:scheme: :tangle src/iteral/gallery.scm :mkdirp t
+:header-args:scheme: :tangle src/iteral/gallery.scm :mkdirp t :comments link
 :END:
 
 A collection of notable fixed points, each illustrating different
 convergence behavior.
 
-** Module Declaration
+** Gallery Exports
 
 #+begin_src scheme
-(define-module (iteral gallery)
-  #:use-module (iteral core)
-  #:export (golden-ratio-iteration
-            golden-ratio
-            omega-iteration
-            omega-constant
-            babylonian-step
-            babylonian-sqrt
-            plastic-iteration
-            plastic-ratio
-            gallery-report
-            main))
+  (define-module (iteral gallery)
+    #:use-module (iteral core)
+    #:export (golden-ratio-iteration
+	      golden-ratio
+	      omega-iteration
+	      omega-constant
+	      babylonian-step
+	      babylonian-sqrt
+	      plastic-iteration
+	      plastic-ratio
+	      gallery-report
+	      main))
 #+end_src
 
 ** Golden Ratio (φ ≈ 1.618)
@@ -374,12 +374,12 @@ As the ratio of successive Fibonacci numbers, this is the /slowest
 converging/ continued fraction — contraction rate =1/φ² ≈ 0.382=.
 
 #+begin_src scheme
-(define (golden-ratio-iteration x)
-  "x = 1 + 1/x  →  φ = (1+√5)/2"
-  (+ 1 (/ 1 x)))
+  (define (golden-ratio-iteration x)
+    "x = 1 + 1/x  →  φ = (1+√5)/2"
+    (+ 1 (/ 1 x)))
 
-(define golden-ratio
-  (iteral golden-ratio-iteration 1.0))
+  (define golden-ratio
+    (iteral golden-ratio-iteration 1.0))
 #+end_src
 
 ** Omega Constant (Ω ≈ 0.567)
@@ -389,12 +389,12 @@ Lambert W function evaluated at 1. Like the Dottie number, Ω is
 a universal attractor on =(0, ∞)=.
 
 #+begin_src scheme
-(define (omega-iteration x)
-  "x = e^{-x}  →  Ω = W(1)"
-  (exp (- x)))
+  (define (omega-iteration x)
+    "x = e^{-x}  →  Ω = W(1)"
+    (exp (- x)))
 
-(define omega-constant
-  (iteral omega-iteration 0.5))
+  (define omega-constant
+    (iteral omega-iteration 0.5))
 #+end_src
 
 ** Babylonian Square Root (1800 BC)
@@ -404,13 +404,13 @@ This is Newton's method on =x² - a = 0= in disguise — quadratic
 convergence.
 
 #+begin_src scheme
-(define (babylonian-step a)
-  "Return the Babylonian iteration for √a."
-  (lambda (x) (/ (+ x (/ a x)) 2)))
+  (define (babylonian-step a)
+    "Return the Babylonian iteration for √a."
+    (lambda (x) (/ (+ x (/ a x)) 2)))
 
-(define (babylonian-sqrt a)
-  "Compute √a by Babylonian iteration."
-  (iteral (babylonian-step a) (/ (+ a 1.0) 2)))
+  (define (babylonian-sqrt a)
+    "Compute √a by Babylonian iteration."
+    (iteral (babylonian-step a) (/ (+ a 1.0) 2)))
 #+end_src
 
 ** Plastic Ratio (ρ ≈ 1.325)
@@ -421,68 +421,68 @@ it governs the limiting ratio of Padovan/Perrin sequences the way φ
 governs Fibonacci.
 
 #+begin_src scheme
-(define (plastic-iteration x)
-  "x = (1 + x)^{1/3}  →  ρ, the plastic ratio"
-  (expt (+ 1 x) (/ 1.0 3)))
+  (define (plastic-iteration x)
+    "x = (1 + x)^{1/3}  →  ρ, the plastic ratio"
+    (expt (+ 1 x) (/ 1.0 3)))
 
-(define plastic-ratio
-  (iteral plastic-iteration 1.0))
+  (define plastic-ratio
+    (iteral plastic-iteration 1.0))
 #+end_src
 
 ** Gallery Report
 
 #+begin_src scheme
-(define (gallery-report)
-  "Compute properties of all gallery fixed points."
-  (let ((phi (/ (+ 1.0 (sqrt 5.0)) 2.0)))
-    `((golden-ratio
-       (equation . "x = 1 + 1/x")
-       (value . ,golden-ratio)
-       (exact . ,phi)
-       (error . ,(abs (- golden-ratio phi)))
-       (iterations . ,(call-with-values
-                        (lambda () (iterate-to-fixpoint golden-ratio-iteration 1.0))
-                        (lambda (_ n) n)))
-       (contraction . ,(contraction-factor golden-ratio-iteration 1.0)))
-      (omega-constant
-       (equation . "x = e^{-x}")
-       (value . ,omega-constant)
-       (Omega*e^Omega . ,(* omega-constant (exp omega-constant)))
-       (iterations . ,(call-with-values
-                        (lambda () (iterate-to-fixpoint omega-iteration 0.5))
-                        (lambda (_ n) n)))
-       (contraction . ,(contraction-factor omega-iteration 0.5)))
-      (sqrt-2
-       (equation . "x = (x + 2/x) / 2")
-       (value . ,(babylonian-sqrt 2))
-       (exact . ,(sqrt 2))
-       (error . ,(abs (- (babylonian-sqrt 2) (sqrt 2))))
-       (iterations . ,(call-with-values
-                        (lambda () (iterate-to-fixpoint (babylonian-step 2) 1.5))
-                        (lambda (_ n) n)))
-       (convergence . quadratic))
-      (plastic-ratio
-       (equation . "x = (1+x)^{1/3}")
-       (value . ,plastic-ratio)
-       (x^3-x-1 . ,(- (expt plastic-ratio 3) plastic-ratio 1))
-       (iterations . ,(call-with-values
-                        (lambda () (iterate-to-fixpoint plastic-iteration 1.0))
-                        (lambda (_ n) n)))
-       (contraction . ,(contraction-factor plastic-iteration 1.0))))))
+  (define (gallery-report)
+    "Compute properties of all gallery fixed points."
+    (let ((phi (/ (+ 1.0 (sqrt 5.0)) 2.0)))
+      `((golden-ratio
+	 (equation . "x = 1 + 1/x")
+	 (value . ,golden-ratio)
+	 (exact . ,phi)
+	 (error . ,(abs (- golden-ratio phi)))
+	 (iterations . ,(call-with-values
+			  (lambda () (iterate-to-fixpoint golden-ratio-iteration 1.0))
+			  (lambda (_ n) n)))
+	 (contraction . ,(contraction-factor golden-ratio-iteration 1.0)))
+	(omega-constant
+	 (equation . "x = e^{-x}")
+	 (value . ,omega-constant)
+	 (Omega*e^Omega . ,(* omega-constant (exp omega-constant)))
+	 (iterations . ,(call-with-values
+			  (lambda () (iterate-to-fixpoint omega-iteration 0.5))
+			  (lambda (_ n) n)))
+	 (contraction . ,(contraction-factor omega-iteration 0.5)))
+	(sqrt-2
+	 (equation . "x = (x + 2/x) / 2")
+	 (value . ,(babylonian-sqrt 2))
+	 (exact . ,(sqrt 2))
+	 (error . ,(abs (- (babylonian-sqrt 2) (sqrt 2))))
+	 (iterations . ,(call-with-values
+			  (lambda () (iterate-to-fixpoint (babylonian-step 2) 1.5))
+			  (lambda (_ n) n)))
+	 (convergence . quadratic))
+	(plastic-ratio
+	 (equation . "x = (1+x)^{1/3}")
+	 (value . ,plastic-ratio)
+	 (x^3-x-1 . ,(- (expt plastic-ratio 3) plastic-ratio 1))
+	 (iterations . ,(call-with-values
+			  (lambda () (iterate-to-fixpoint plastic-iteration 1.0))
+			  (lambda (_ n) n)))
+	 (contraction . ,(contraction-factor plastic-iteration 1.0))))))
 #+end_src
 
-** Entry Point
+** Gallery Entry Point
 
 #+begin_src scheme
-(define (main args)
-  (for-each
-   (lambda (entry)
-     (let ((name (car entry))
-           (props (cdr entry)))
-       (format #t "~%--- ~a ---~%" name)
-       (for-each
-        (lambda (prop)
-          (format #t "  ~20a ~a~%" (car prop) (cdr prop)))
-        props)))
-   (gallery-report)))
+  (define (main args)
+    (for-each
+     (lambda (entry)
+       (let ((name (car entry))
+	     (props (cdr entry)))
+	 (format #t "~%--- ~a ---~%" name)
+	 (for-each
+	  (lambda (prop)
+	    (format #t "  ~20a ~a~%" (car prop) (cdr prop)))
+	  props)))
+     (gallery-report)))
 #+end_src
