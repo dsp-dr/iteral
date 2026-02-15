@@ -9,14 +9,14 @@
   "Generate cobweb plot coordinate pairs for f starting at x0.
 Returns a list of (x . y) pairs tracing the cobweb path."
   (let loop ((x x0)
-	       (n 0)
-	       (acc (list (cons x0 0))))
+		 (n 0)
+		 (acc (list (cons x0 0))))
     (if (>= n steps)
-	  (reverse acc)
-	  (let ((fx (f x)))
-	    (loop fx
-		  (+ n 1)
-		  (cons (cons fx fx)          ;; horizontal to y=x
-			(cons (cons x fx)     ;; vertical to y=f(x)
-			      acc)))))))
+	    (reverse acc)
+	    (let ((fx (f x)))
+	      (loop fx
+		    (+ n 1)
+		    (cons (cons fx fx)          ;; horizontal to y=x
+			  (cons (cons x fx)     ;; vertical to y=f(x)
+				acc)))))))
 ;; Cobweb Generation:1 ends here
