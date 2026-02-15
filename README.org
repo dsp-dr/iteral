@@ -1,0 +1,72 @@
+#+title: iteral
+#+subtitle: Fixed-Point Iteration and Universal Attractors in Guile Scheme
+#+author: dsp-dr
+#+property: header-args:scheme :tangle no
+
+* Overview
+
+*iteral* (from Salov, 2012) — the limit of infinite function iteration.
+
+Given a contraction mapping =f : X → X= on a complete metric space, the
+Banach Fixed-Point Theorem guarantees a unique fixed point =x*= such that
+=f(x*) = x*=, reachable from /any/ starting value by repeated application.
+
+The motivating example: the *Dottie number* (OEIS [[https://oeis.org/A003957][A003957]]),
+
+#+begin_example
+cos(cos(cos(cos(... → 0.7390851332151606...
+#+end_example
+
+the unique real root of =cos(x) = x= — a transcendental constant with no
+known closed form in terms of π or e, despite being defined by elementary
+operations on both.
+
+* Modules
+
+| Module | Tangles to | Purpose |
+|--------+------------+---------|
+| =(iteral core)= | =src/iteral/core.scm= | Generic =iterate-to-fixpoint=, =iteral=, =convergence-trace= |
+| =(iteral dottie)= | =src/iteral/dottie.scm= | Dottie number computation + Pythagorean/Euler verification |
+| =(iteral cobweb)= | =src/iteral/cobweb.scm= | Cobweb plot coordinate generation |
+| =(iteral convergence)= | =src/iteral/convergence.scm= | Convergence order estimation, function comparison |
+| =(iteral newton)= | =src/iteral/newton.scm= | Newton's method — quadratic convergence comparison |
+| =(iteral gallery)= | =src/iteral/gallery.scm= | Golden ratio, Omega constant, Babylonian √, plastic ratio |
+
+=src/= is gitignored — the org file is the source of truth.
+
+* Structure
+
+#+begin_src mermaid :file docs/architecture.png :mkdirp t
+graph TD
+    A[iteral.org] -->|tangle| B[src/iteral/core.scm]
+    A -->|tangle| C[src/iteral/dottie.scm]
+    A -->|tangle| D[src/iteral/cobweb.scm]
+    A -->|tangle| E[src/iteral/convergence.scm]
+    A -->|tangle| F[src/iteral/newton.scm]
+    A -->|tangle| G[src/iteral/gallery.scm]
+    B --> H[iterate-to-fixpoint / iteral]
+    C --> I[Dottie number D ≈ 0.739]
+    D --> J[Cobweb plot data]
+    E --> K[Convergence rate analysis]
+    F --> L["Newton: ~5 steps (quadratic)"]
+    G --> M["φ, Ω, √a, ρ"]
+#+end_src
+
+* Quick Start
+
+#+begin_src sh
+make run       # Dottie number properties
+make newton    # Newton vs naive comparison
+make gallery   # Golden ratio, Omega, Babylonian √, plastic ratio
+make repl      # Interactive REPL with all modules
+#+end_src
+
+* References
+
+- Kaplan, S.R. (2007). "The Dottie Number." /Mathematics Magazine/, 80(1), 73–74.
+- Salov, V. (2012). "Inevitable Dottie Number. Iterals of Cosine and Sine." [[https://arxiv.org/abs/1212.1027][arXiv:1212.1027]]
+- Banach, S. (1922). "Sur les opérations dans les ensembles abstraits et leur application aux équations intégrales."
+
+* License
+
+MIT
