@@ -32,7 +32,8 @@ operations on both.
 | =(iteral newton)= | =src/iteral/newton.scm= | Newton's method — quadratic convergence comparison |
 | =(iteral gallery)= | =src/iteral/gallery.scm= | Golden ratio, Omega constant, Babylonian √, plastic ratio |
 
-=src/= is gitignored — the org file is the source of truth.
+=src/= is tracked but marked =linguist-generated= — =iteral.org= is the source of truth.
+Regenerate with =make tangle=; sync edits back with =make detangle=.
 
 * Structure
 
@@ -52,9 +53,15 @@ graph TD
     G --> M["φ, Ω, √a, ρ"]
 #+end_src
 
+* Dependencies
+
+- GNU Guile 3.x (=guile3= on FreeBSD, =guile= elsewhere)
+- GNU Emacs with Org mode (for =make tangle= / =make detangle= only)
+
 * Quick Start
 
 #+begin_src sh
+make tangle    # Generate src/ from iteral.org (requires Emacs)
 make run       # Dottie number properties
 make newton    # Newton vs naive comparison
 make gallery   # Golden ratio, Omega, Babylonian √, plastic ratio

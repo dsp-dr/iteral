@@ -1,0 +1,89 @@
+#+title: iteral — Specification
+#+author: dsp-dr
+#+date: 2026-04-18
+
+* Purpose
+
+iteral is a literate Guile Scheme library for fixed-point iteration and
+universal attractors, built around the Banach Fixed-Point Theorem.  The
+name comes from Salov (2012): the /iteral/ of a function is the limit of
+its infinite iteration.
+
+* Goals
+
+- Provide a generic, composable =iterate-to-fixpoint= primitive.
+- Demonstrate fixed-point convergence on well-known constants (Dottie
+  number, golden ratio, Omega constant, plastic ratio, square roots).
+- Compare linear vs quadratic convergence (naive iteration vs Newton).
+- Generate cobweb plot data for visual convergence analysis.
+- Serve as a literate programming example: =iteral.org= is the single
+  source of truth; =src/= is tangled output.
+
+* Non-Goals
+
+- Symbolic algebra or CAS functionality.
+- Complex-plane fixed-point analysis (real line only).
+- Visualization (cobweb module emits data, not plots).
+- Arbitrary-precision arithmetic (uses Guile's native IEEE 754 doubles).
+- Package distribution (no Guix/Akku manifest).
+
+* Architecture
+
+The project follows a literate programming model.  =iteral.org= contains
+all source code in Org Babel blocks; =make tangle= extracts them to =src/=.
+The =.gitattributes= file marks =src/**/*.scm= as =linguist-generated=.
+
+** Modules
+
+| Module | Role |
+|---------------------+----------------------------------------------|
+| =(iteral core)= | =iterate-to-fixpoint=, =iteral=, =contraction-factor=, =convergence-trace= |
+| =(iteral dottie)= | Dottie number (cos fixed point), property verification |
+| =(iteral cobweb)= | Cobweb plot coordinate generation |
+| =(iteral convergence)= | Convergence order estimation, multi-function comparison |
+| =(iteral newton)= | Newton's method for cos(x)=x, head-to-head benchmark |
+| =(iteral gallery)= | Golden ratio, Omega constant, Babylonian sqrt, plastic ratio |
+
+** Dependency graph
+
+All modules depend on =(iteral core)=.  No other inter-module
+dependencies exist.
+
+** Data flow
+
+1. User calls =iterate-to-fixpoint= with a function =f= and start value =x0=.
+2. Core loop applies =f= repeatedly until =|x_{n+1} - x_n| < epsilon= or
+   =max-iter= is reached.
+3. Returns =(values fixed-point iteration-count)=.
+4. Higher-level wrappers (=iteral=, =contraction-factor=, =convergence-trace=)
+   build on this primitive.
+
+* Key Design Decisions
+
+- *Literate source of truth*: =iteral.org= owns the code; =src/= is
+  derived.  Edits to =src/= can be synced back via =make detangle=.
+- *No test suite yet*: validation is embedded in the entry points
+  (=make run=, =make newton=, =make gallery=) which print residuals and
+  cross-check identities.
+- *=guile3= hardcoded in Makefile*: targets FreeBSD where the binary is
+  named =guile3=.  Other platforms may need adjustment.
+- *Tolerance-based convergence*: default epsilon =1e-15= (near machine
+  epsilon for doubles), max 1000 iterations.
+
+* Current Status
+
+- 6 modules, all functional.
+- 3 commits; project is early-stage.
+- No formal test suite (SRFI-64 or otherwise).
+- No CI configuration.
+- No package manifest (Guix/Akku).
+
+* Known Limitations
+
+- =guile3= in Makefile is not portable; should auto-detect like guile-sage does.
+- =make clean= removes the entire =src/= directory, which is tracked in git.
+- Cobweb module generates data but there is no built-in plotting.
+- Convergence order estimator can return =+inf.0= or ='converged-too-fast=
+  for quadratically convergent methods (expected, but could be clearer).
+- No complex-plane iteration support despite the Dottie number having a
+  complex basin of attraction.
